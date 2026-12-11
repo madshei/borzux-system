@@ -24,6 +24,15 @@ find "$root/root" "$root/home" "$root/etc/skel" -type f \( -name README -o -name
 install -m 644 guest/README.md "$share/README.md"
 install -m 644 guest/zshrc "$share/zshrc"
 install -m 755 guest/session.sh "$share/session.sh"
+install -m 755 guest/primary-migrate.sh "$share/primary-migrate.sh"
+python3 - "$root" <<'PYBOOT'
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])/'usr/local/sbin/kw-init'
+s=p.read_text(); anchor='\n/usr/lib/kw/rc\n'
+assert s.count(anchor)==1, 'Unexpected init layout'
+s=s.replace(anchor,anchor+'/bin/bash /usr/share/borzux/primary-migrate.sh || echo Borzux-account-migration-failed >&2\n')
+p.write_text(s)
+PYBOOT
 install -m 644 guest/borzux.zsh-theme "$root/opt/borzux/zsh-custom/themes/borzux.zsh-theme"
 # Only the pristine image is edited; persistent user overlays are untouched.
 mkdir -p "$share/original-apt"

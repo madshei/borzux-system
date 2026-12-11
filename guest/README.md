@@ -8,8 +8,8 @@ Welcome to Borzux OS, a portable Debian GNU/Linux environment for Android.
 - Use the machine settings to configure resources; available CPU and memory depend on runtime capabilities.
 
 ```sh
-apt update
-apt install nano
+sudo apt update
+sudo apt install nano
 uname -a
 free -h
 df -h
@@ -21,4 +21,3 @@ https://github.com/madshei/borzux-system
 https://github.com/pithings/unkernel
 
 In loving memory of my brother.
-Forever remembered. Never forgotten.

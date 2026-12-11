@@ -22,7 +22,7 @@ jobs:
       - name: Upload system bundle
         uses: actions/upload-artifact@v4
         with:
-          name: Borzux-System-v0.1.0-alpha
+          name: Borzux-System-v0.1.1-alpha
           path: dist/
           if-no-files-found: error
           retention-days: 30

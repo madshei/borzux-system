@@ -3,10 +3,10 @@
 # Borzux System
 **Beyond the Kernel** — custom Debian ARM64 system image for Borzux OS.
 
-Version: `0.1.0-alpha` (experimental build pipeline). Android consumer: [Borzux OS](https://github.com/madshei/borzux-os), planned v0.2.2. Upstream: [Unkernel](https://github.com/pithings/unkernel), pinned in `upstream-ref.txt`.
+Version: `0.1.1-alpha` (experimental build pipeline). Android consumer: [Borzux OS](https://github.com/madshei/borzux-os), planned v0.2.2. Upstream: [Unkernel](https://github.com/pithings/unkernel), pinned in `upstream-ref.txt`.
 
 ## Build
-Push the repository to GitHub. Actions → Borzux System → latest run → Artifacts → Borzux-System-v0.1.0-alpha. Public GitHub-hosted ARM64 runner `ubuntu-24.04-arm` is required. No Android SDK needed. Build downloads upstream assets, mounts the pristine Debian EROFS image, installs ARM64 packages using Debian APT in a native ARM64 chroot, bundles Oh My Zsh, then creates a new EROFS image labelled `kwroot`. It validates the new image and emits SHA-256 metadata. No kernel compilation or modification is performed.
+Push the repository to GitHub. Actions → Borzux System → latest run → Artifacts → Borzux-System-v0.1.1-alpha. Public GitHub-hosted ARM64 runner `ubuntu-24.04-arm` is required. No Android SDK needed. Build downloads upstream assets, mounts the pristine Debian EROFS image, installs ARM64 packages using Debian APT in a native ARM64 chroot, bundles Oh My Zsh, then creates a new EROFS image labelled `kwroot`. It validates the new image and emits SHA-256 metadata. No kernel compilation or modification is performed.
 
 Local alternative on a disposable ARM64 Linux build machine with erofs-utils, git, curl, Python 3.11+ and root loop mount support:
 
@@ -34,6 +34,5 @@ Local fixture tests cover README replacement, backup, preservation of edited REA
 Unkernel and Debian remain separate upstream projects. Keep upstream attribution and license notices. Debian packages, Linux kernel, Oh My Zsh and other components have their respective licenses. This repository provides build scripts, not a claim of ownership of upstream code. Before public binary distribution, audit the exact bundle, collect applicable license notices and provide corresponding source/build materials as required. CI artifacts are experimental and not a production release; distribution obligations still apply to shared artifacts.
 
 In loving memory of my brother.
-Forever remembered. Never forgotten.
 
 Created by Madshei. Powered by Unkernel.
