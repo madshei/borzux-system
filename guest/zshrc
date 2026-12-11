@@ -1,0 +1,8 @@
+export ZSH=/opt/borzux/oh-my-zsh
+export ZSH_CUSTOM=/opt/borzux/zsh-custom
+export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/borzux-zsh"
+mkdir -p "$ZSH_CACHE_DIR"
+ZSH_THEME=borzux
+zstyle ':omz:update' mode disabled
+plugins=(git sudo extract)
+source "$ZSH/oh-my-zsh.sh"
