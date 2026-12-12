@@ -57,5 +57,7 @@ chroot "$fixture" /bin/bash -ec '
 if chroot "$fixture" /usr/sbin/runuser -u fixtureuser -- sudo -k -n true; then echo 'Unexpected passwordless sudo'; exit 1; fi
 if printf 'wrong-fixture-password\n' | chroot "$fixture" /usr/sbin/runuser -u fixtureuser -- sudo -k -S -p '' true; then echo 'Incorrect sudo password accepted'; exit 1; fi
 printf 'BorzuxFixtureOnly-92!\n' | chroot "$fixture" /usr/sbin/runuser -u fixtureuser -- sudo -k -S -p '' true
+# Real renamed account session, forced C input must get UTF-8 before Zsh prompt.
+[[ $(chroot "$fixture" /usr/sbin/runuser -u fixtureuser -- /usr/bin/env LC_ALL=C /usr/bin/zsh -c 'locale charmap') == UTF-8 ]]
 python3 "$repo/tests/test-login-pty.py" "$fixture"
 echo 'Actual ARM64 image account rename, group and home preservation, sudo authentication and PAM login tests passed.'

@@ -3,10 +3,10 @@
 # Borzux System
 **Beyond the Kernel** — custom Debian ARM64 system image for Borzux OS.
 
-Version: `0.1.4-alpha` (experimental build pipeline). Android consumer: [Borzux OS](https://github.com/madshei/borzux-os), v0.2.7 RC4. Upstream: [Unkernel](https://github.com/pithings/unkernel), pinned in `upstream-ref.txt`.
+Version: `0.1.5-alpha` (experimental build pipeline). Android consumer: [Borzux OS](https://github.com/madshei/borzux-os), v0.2.7 RC5. Upstream: [Unkernel](https://github.com/pithings/unkernel), pinned in `upstream-ref.txt`.
 
 ## Build
-Push the repository to GitHub. Actions → Borzux System → latest run → Artifacts → Borzux-System-v0.1.4-alpha. Public GitHub-hosted ARM64 runner `ubuntu-24.04-arm` is required. No Android SDK needed. Build downloads upstream assets, mounts the pristine Debian EROFS image, installs ARM64 packages using Debian APT in a native ARM64 chroot, bundles Oh My Zsh, then creates a new EROFS image labelled `kwroot`. It validates the new image and emits SHA-256 metadata. No kernel compilation or modification is performed.
+Push the repository to GitHub. Actions → Borzux System → latest run → Artifacts → Borzux-System-v0.1.5-alpha. Public GitHub-hosted ARM64 runner `ubuntu-24.04-arm` is required. No Android SDK needed. Build downloads upstream assets, mounts the pristine Debian EROFS image, installs ARM64 packages using Debian APT in a native ARM64 chroot, bundles Oh My Zsh, then creates a new EROFS image labelled `kwroot`. It validates the new image and emits SHA-256 metadata. No kernel compilation or modification is performed.
 
 Local alternative on a disposable ARM64 Linux build machine with erofs-utils, git, curl, Python 3.11+ and root loop mount support:
 
@@ -24,15 +24,18 @@ Optional `OMZ_REF` can select an exact Git commit via `sudo --preserve-env=OMZ_R
 - `system-manifest.json`: SHA-256 and size for generated bundle
 - `oh-my-zsh.commit`: selected framework commit
 
-## RC4 integration and account policy
+## RC5 integration and account policy
 
 The image sets `LOGIN_KEEP_USERNAME yes`, `LOGIN_RETRIES 3` and `FAIL_DELAY 3`. The real ARM64 PTY test now includes an incorrect password followed by a correct password in the same login process. PID1 continues to respawn the fixed primary account and emits `BORZUX_LOGIN_REQUIRED <name>` before each console login. This is presentation metadata only; the existing PAM session marker remains authoritative for guest service readiness.
 
-Use branch `v0.1.4-alpha` for this image and `v0.2.7-rc4` for the Android consumer. Pin the exact Actions ZIP SHA-256 and Artifact ID in Android repository Variables. The kernel remains pinned to the same upstream release; LZ4HC compression is enabled for Debian EROFS. CI mounts and reads the compressed image, checks content, ownership, permissions and capabilities, and rejects an image not smaller than RC1 (267280384 bytes).
+Use branch `v0.1.5-alpha` for this image and `v0.2.7-rc5` for the Android consumer. Pin the exact Actions ZIP SHA-256 and Artifact ID in Android repository Variables. The kernel remains pinned to the same upstream release; LZ4HC compression is enabled for Debian EROFS. CI mounts and reads the compressed image, checks content, ownership, permissions and capabilities, and rejects an image not smaller than RC1 (267280384 bytes).
 
 The account migration runs before `kw/rc` (which starts the Wayland relay). UID 1000, its Home and supplementary groups are preserved. The real Debian PAM login is used on cold boots after a password exists, and the kwtty service waits for a successful login. The initial `user` bootstrap remains accessible only until a password is set. The migration removes the dedicated passwordless sudo rule only after renaming succeeds. Logs are root-only at `/var/lib/borzux-account/migration.log`. Recovery does not merge or delete conflicting accounts. This is not a disk-encryption feature and it does not re-lock a suspended authenticated session.
 
 Preserve `dev.madshei.unkernel`, origin `http://127.0.0.1:18765`, signing identity and distro key `debian`. Older writable overlays can mask new init or PAM files. Test a clean installation first and upgrades separately; back up files, and never delete an existing data disk to force migration. APT sources on existing user overlays are not rewritten. TV mode and the streaming native microphone bridge are not part of this system release.
+
+## RC5 locale
+The image sets LANG=C.UTF-8 in /etc/environment and /etc/default/locale. A system Zsh startup helper selects UTF-8 if the effective character locale is C or POSIX. Other explicit locales and user configuration are retained. The ARM64 build checks the locale and a renamed user shell; device rendering still needs validation.
 
 ## Verification
 Local fixture tests cover README replacement, backup, preservation of edited README and zshrc, and repeat-run safety. Build script checks native architecture, init, distro identity, package executables and final EROFS contents. Actual upstream retrieval, ARM64 chroot, image build and boot have not been tested in the authoring environment. CI may expose upstream image layout or toolchain assumptions (including existing CA bundle). Do not advertise a working system release until device tests pass.

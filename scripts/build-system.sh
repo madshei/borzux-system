@@ -64,6 +64,14 @@ printf 'borzux\n' > "$root/etc/hostname"
 printf 'Borzux OS — Beyond the Kernel\nDebian 13 · Powered by Unkernel\n' > "$root/etc/motd"
 printf '%s\n' '[ ! -r /usr/share/borzux/session.sh ] || sh /usr/share/borzux/session.sh' > "$root/etc/profile.d/borzux.sh"
 printf '\n%s\n' '[[ ! -r /usr/share/borzux/session.sh ]] || sh /usr/share/borzux/session.sh' >> "$root/etc/zsh/zshrc"
+# login(1) may rebuild the environment; PAM and Zsh both receive a UTF-8 default.
+install -d "$root/etc/default" "$root/etc/zsh"
+python3 scripts/configure-locale.py "$root"
+install -m 644 guest/utf8.zsh "$share/utf8.zsh"
+printf '\n%s\n' '[ ! -r /usr/share/borzux/utf8.zsh ] || . /usr/share/borzux/utf8.zsh' >> "$root/etc/zsh/zshenv"
+# C.UTF-8 is supplied by glibc on Debian; fail CI rather than ship a broken locale.
+[[ $(chroot "$root" /usr/bin/env LC_ALL=C.UTF-8 /usr/bin/locale charmap) == UTF-8 ]]
+[[ $(chroot "$root" /usr/bin/env LC_ALL=C /usr/bin/zsh -c 'locale charmap') == UTF-8 ]]
 python3 scripts/patch-init.py "$root"
 bash -n "$root/usr/local/sbin/kw-init"
 test -x "$root/bin/login" || test -x "$root/usr/bin/login"
