@@ -60,3 +60,10 @@ p=root/'etc/pam.d/login'; s=p.read_text(); assert 'borzux/login-account.sh' not 
 # hook runs only when login opens a session after PAM authentication.
 s='auth requisite pam_exec.so quiet seteuid /usr/share/borzux/login-account.sh\n'+s+'\nsession required pam_exec.so quiet seteuid type=open_session /usr/share/borzux/login-account.sh\n'
 p.write_text(s)
+
+# util-linux login retains the supplied account on retry. PID1 respawns
+# login with the primary account after the attempt limit.
+p=root/'etc/login.defs'
+settings={'LOGIN_KEEP_USERNAME':'yes','LOGIN_RETRIES':'3','FAIL_DELAY':'3'}
+rows=[line for line in p.read_text().splitlines() if not (line.split() and line.split()[0] in settings)]
+p.write_text('\n'.join(rows+[f'{key} {value}' for key,value in settings.items()])+'\n')

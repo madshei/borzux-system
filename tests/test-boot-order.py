@@ -10,8 +10,9 @@ kwtty() { { /usr/lib/kw/net wait 2>/dev/null; exec /usr/bin/kwbox tty serve; } <
 console
 kwtty
 ''')
- pam=r/'etc/pam.d/login';pam.parent.mkdir(parents=True);pam.write_text('auth required pam_unix.so\n')
+ pam=r/'etc/pam.d/login';pam.parent.mkdir(parents=True);pam.write_text('auth required pam_unix.so\n'); (r/'etc/login.defs').write_text('LOGIN_RETRIES 5\nLOGIN_KEEP_USERNAME no\nFAIL_DELAY 1\n')
  subprocess.run(['python3',str(root/'scripts/patch-init.py'),str(r)],check=True)
+ assert (r/'etc/login.defs').read_text() == 'LOGIN_KEEP_USERNAME yes\nLOGIN_RETRIES 3\nFAIL_DELAY 3\n'
  t=init.read_text();subprocess.run(['bash','-n',str(init)],check=True)
  assert t.index('/usr/share/borzux/primary-migrate.sh') < t.index('\n/usr/lib/kw/rc\n')
  assert '/bin/login "$borzux_primary"' in t and 'login -f' not in t

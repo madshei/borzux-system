@@ -29,7 +29,7 @@ def allocate_pty(root):
         raise
 
 
-def attempt(root, password, good):
+def attempt(root, password, good, retry=False):
     marker = root / 'run/borzux-auth/ready'
     marker.unlink(missing_ok=True)
     master, slave = allocate_pty(root)
@@ -55,12 +55,14 @@ def attempt(root, password, good):
     # a transient EIO on the master is not evidence that login has exited.
     out = b''
     sent = False
+    rejected = False
+    retry_sent = False
     status = None
     deadline = time.monotonic() + 40
     try:
         while time.monotonic() < deadline:
             if marker.exists():
-                assert good and sent, 'PAM opened a session without correct password submission'
+                assert good and sent and (not retry or retry_sent), 'PAM opened a session without correct password submission'
                 info = marker.stat()
                 assert info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o600, 'Invalid auth marker ownership/mode'
                 return
@@ -79,6 +81,15 @@ def attempt(root, password, good):
                     os.write(master, password + b'\n')
                     sent = True
                     out = b''
+                elif retry and sent and not retry_sent:
+                    if b'login incorrect' in lower or b'authentication failure' in lower:
+                        rejected = True
+                    if rejected and b'login:' in lower:
+                        raise AssertionError('Login asked for a username after incorrect password')
+                    if rejected and b'password:' in lower:
+                        os.write(master, b'BorzuxFixtureOnly-92!\n')
+                        retry_sent = True
+                        out = b''
                 elif sent and not good and (b'login incorrect' in lower or b'authentication failure' in lower):
                     assert not marker.exists(), 'Wrong password opened a session'
                     return
@@ -94,7 +105,7 @@ def attempt(root, password, good):
                     if not data:
                         break
                     out = (out + data)[-8192:]
-                if marker.exists() and good and sent:
+                if marker.exists() and good and sent and (not retry or retry_sent):
                     info = marker.stat()
                     assert info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o600
                     return
@@ -103,7 +114,7 @@ def attempt(root, password, good):
                 break
         result = 'timeout' if status is None else str(os.waitstatus_to_exitcode(status))
         # Never echo passwords (even if terminal echo was unexpectedly enabled).
-        safe = out.replace(password, b'[redacted]')
+        safe = out.replace(password, b'[redacted]').replace(b'BorzuxFixtureOnly-92!', b'[redacted]')
         raise AssertionError(f'PAM login failed: expected_good={good}, password_prompt_seen={sent}, child={result}, marker={marker.exists()}, tty_output={safe.decode(errors="replace")!r}')
     finally:
         if status is None:
@@ -124,6 +135,7 @@ def main():
     root = Path(sys.argv[1]).resolve()
     attempt(root, b'not-the-fixture-password', False)
     attempt(root, b'BorzuxFixtureOnly-92!', True)
+    attempt(root, b'not-the-fixture-password', True, retry=True)
     print('Real PAM console login: wrong password rejected, correct password opened a root-owned session marker.')
 
 
