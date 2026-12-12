@@ -25,14 +25,8 @@ install -m 644 guest/README.md "$share/README.md"
 install -m 644 guest/zshrc "$share/zshrc"
 install -m 755 guest/session.sh "$share/session.sh"
 install -m 755 guest/primary-migrate.sh "$share/primary-migrate.sh"
-python3 - "$root" <<'PYBOOT'
-import pathlib,sys
-p=pathlib.Path(sys.argv[1])/'usr/local/sbin/kw-init'
-s=p.read_text(); anchor='\n/usr/lib/kw/rc\n'
-assert s.count(anchor)==1, 'Unexpected init layout'
-s=s.replace(anchor,anchor+'/bin/bash /usr/share/borzux/primary-migrate.sh || echo Borzux-account-migration-failed >&2\n')
-p.write_text(s)
-PYBOOT
+install -m 755 guest/prepare-account-boot.sh "$share/prepare-account-boot.sh"
+install -m 755 guest/login-account.sh "$share/login-account.sh"
 install -m 644 guest/borzux.zsh-theme "$root/opt/borzux/zsh-custom/themes/borzux.zsh-theme"
 # Only the pristine image is edited; persistent user overlays are untouched.
 mkdir -p "$share/original-apt"
@@ -70,14 +64,24 @@ printf 'borzux\n' > "$root/etc/hostname"
 printf 'Borzux OS — Beyond the Kernel\nDebian 13 · Powered by Unkernel\n' > "$root/etc/motd"
 printf '%s\n' '[ ! -r /usr/share/borzux/session.sh ] || sh /usr/share/borzux/session.sh' > "$root/etc/profile.d/borzux.sh"
 printf '\n%s\n' '[[ ! -r /usr/share/borzux/session.sh ]] || sh /usr/share/borzux/session.sh' >> "$root/etc/zsh/zshrc"
+python3 scripts/patch-init.py "$root"
+bash -n "$root/usr/local/sbin/kw-init"
+test -x "$root/bin/login" || test -x "$root/usr/bin/login"
+# Exercise account migration on a disposable copy of the actual ARM64 image.
+bash tests/test-image-account.sh "$root"
 # Assert the real binaries exist and start under ARM64 before packing.
 chroot "$root" /usr/bin/zsh -f -c 'print -r -- "Zsh OK: $ZSH_VERSION"'
 chroot "$root" /usr/bin/git --version
 chroot "$root" /usr/bin/curl --version | head -n 1
-mkfs.erofs -L kwroot "$work/debian.erofs" "$root"
+# Kernel has EROFS ZIP support; LZ4HC retains upstream-compatible fast decoding.
+mkfs.erofs -z lz4hc,12 -L kwroot "$work/debian.erofs" "$root"
+size=$(stat -c %s "$work/debian.erofs")
+echo "Compressed Debian EROFS: $size bytes (RC1: 267280384)"
+[[ $size -lt 267280384 ]] || { echo 'Compressed image is not smaller than RC1'; exit 1; }
 fsck.erofs "$work/debian.erofs"
 mount -o loop,ro -t erofs "$work/debian.erofs" "$mnt"
 cmp config/sources.list "$mnt/etc/apt/sources.list"
+python3 scripts/verify-image-tree.py "$root" "$mnt"
 test -x "$mnt/usr/bin/zsh"; test -f "$mnt/opt/borzux/oh-my-zsh/oh-my-zsh.sh"; test "$(cat "$mnt/usr/lib/kw-distro")" = debian
 umount "$mnt"
 # System artifact intentionally separate from web runtime metadata: the consumer must rebuild it.

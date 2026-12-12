@@ -14,7 +14,10 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y erofs-utils curl git python3
       - name: Test guest initialization
-        run: bash tests/test-session.sh
+        run: |
+          bash tests/test-session.sh
+          python3 tests/test-primary-migration.py
+          python3 tests/test-boot-order.py
       - name: Build ARM64 system image
         env:
           GH_TOKEN: ${{ github.token }}
@@ -22,7 +25,7 @@ jobs:
       - name: Upload system bundle
         uses: actions/upload-artifact@v4
         with:
-          name: Borzux-System-v0.1.1-alpha
+          name: Borzux-System-v0.1.2-alpha
           path: dist/
           if-no-files-found: error
           retention-days: 30
