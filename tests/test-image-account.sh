@@ -17,14 +17,21 @@ mount -t proc proc "$fixture/proc"
 mount -t tmpfs -o mode=755 tmpfs "$fixture/dev"
 mount -t tmpfs -o mode=755 tmpfs "$fixture/run"
 mkdir -p "$fixture/dev/pts"
-# Use the host devpts instance for the isolated login PTY, not the host /dev tree.
-mount --bind /dev/pts "$fixture/dev/pts"
+# Allocate a private devpts instance; the Python harness opens this exact ptmx.
+mount -t devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5 devpts "$fixture/dev/pts"
 ln -s pts/ptmx "$fixture/dev/ptmx"
 mknod -m 666 "$fixture/dev/null" c 1 3
 mknod -m 666 "$fixture/dev/zero" c 1 5
 mknod -m 666 "$fixture/dev/random" c 1 8
 mknod -m 666 "$fixture/dev/urandom" c 1 9
 mknod -m 666 "$fixture/dev/tty" c 5 0
+ln -s /proc/self/fd "$fixture/dev/fd"
+for n in 0 1 2; do
+  case $n in 0) name=stdin;; 1) name=stdout;; 2) name=stderr;; esac
+  ln -s "/proc/self/fd/$n" "$fixture/dev/$name"
+done
+# Resolve the CI hostname inside this disposable copy (not the shipped image).
+printf '\n127.0.1.1 %s\n' "$(hostname)" >> "$fixture/etc/hosts"
 # All mutations below are against the copy, not the real runner or source image.
 chroot "$fixture" /bin/bash -ec '
   printf "user:BorzuxFixtureOnly-92!\n" | chpasswd
