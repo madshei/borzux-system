@@ -29,6 +29,10 @@ def allocate_pty(root):
         raise
 
 
+# util-linux emits "Password incorrect" with LOGIN_KEEP_USERNAME enabled.
+REJECTION_MESSAGES = (b'password incorrect', b'login incorrect', b'authentication failure')
+
+
 def attempt(root, password, good, retry=False):
     marker = root / 'run/borzux-auth/ready'
     marker.unlink(missing_ok=True)
@@ -82,15 +86,16 @@ def attempt(root, password, good, retry=False):
                     sent = True
                     out = b''
                 elif retry and sent and not retry_sent:
-                    if b'login incorrect' in lower or b'authentication failure' in lower:
+                    if any(message in lower for message in REJECTION_MESSAGES):
                         rejected = True
                     if rejected and b'login:' in lower:
                         raise AssertionError('Login asked for a username after incorrect password')
                     if rejected and b'password:' in lower:
+                        assert not marker.exists(), 'Wrong password opened a session before retry'
                         os.write(master, b'BorzuxFixtureOnly-92!\n')
                         retry_sent = True
                         out = b''
-                elif sent and not good and (b'login incorrect' in lower or b'authentication failure' in lower):
+                elif sent and not good and any(message in lower for message in REJECTION_MESSAGES):
                     assert not marker.exists(), 'Wrong password opened a session'
                     return
             child, code = os.waitpid(pid, os.WNOHANG)
@@ -109,7 +114,7 @@ def attempt(root, password, good, retry=False):
                     info = marker.stat()
                     assert info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o600
                     return
-                if not good and sent and not marker.exists() and any(x in out.lower() for x in (b'login incorrect', b'authentication failure')):
+                if not good and sent and not marker.exists() and any(x in out.lower() for x in REJECTION_MESSAGES):
                     return
                 break
         result = 'timeout' if status is None else str(os.waitstatus_to_exitcode(status))
