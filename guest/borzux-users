@@ -1,0 +1,44 @@
+#!/bin/bash
+# Keep password prompts inside Debian's own interactive programs.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+list_users() {
+    awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /\/(false|nologin)$/ {
+        printf "%-20s %-7s %s%s\n", $1, $3, $6, ($3 == 1000 ? " (desktop)" : "")
+    }' /etc/passwd
+}
+if [[ ${1:-} == --list ]]; then list_users; exit; fi
+if [[ $EUID == 0 ]]; then echo 'Run borzux-users as your regular account, without sudo.' >&2; exit 1; fi
+echo 'Linux users • Only the primary account starts the desktop.'
+list_users
+printf '\n1  Create user and home\n2  Set a secondary user password\n3  Open a login shell (exit to return)\n4  Change my password\nEnter to cancel\n> '
+read -r action || exit 1
+case "$action" in
+    1|2|3) ;;
+    4) exec passwd ;;
+    '') exit 0 ;;
+    *) echo 'Unknown action.' >&2; exit 2 ;;
+esac
+printf 'Username: '
+IFS= read -r name || exit 1
+if ! (export LC_ALL=C; [[ $name =~ ^[a-z][a-z0-9_-]{0,31}$ && $name != root ]]); then
+    echo 'Use a lowercase letter followed by lowercase letters, digits, _ or - (32 characters max). Root is excluded.' >&2
+    exit 2
+fi
+if [[ $action == 1 ]]; then
+    if getent passwd "$name" >/dev/null; then echo 'Account already exists. Use option 2 if it needs a password.' >&2; exit 1; fi
+    exec sudo /usr/sbin/adduser "$name"
+fi
+entry=$(getent passwd "$name") || { echo 'No such account.' >&2; exit 1; }
+IFS=: read -r account _ uid _ _ home shell <<< "$entry"
+if [[ $account != "$name" || ! $uid =~ ^[1-9][0-9]{3,4}$ || $uid -lt 1000 || $uid -ge 60000 || $shell == */nologin || $shell == */false ]]; then
+    echo 'Select a regular interactive account.' >&2; exit 1
+fi
+if [[ $action == 2 ]]; then
+    if [[ $uid == 1000 ]]; then echo 'Use option 4 from the primary account.' >&2; exit 1; fi
+    exec sudo /usr/bin/passwd "$name"
+fi
+[[ -d $home ]] || echo 'Home directory unavailable. This account may have been created without a home.' >&2
+echo 'Enter the target account password. If useradd created a locked account, set its password first.'
+exec su - "$name"

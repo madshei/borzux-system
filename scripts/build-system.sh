@@ -23,6 +23,7 @@ share="$root/usr/share/borzux"
 find "$root/root" "$root/home" "$root/etc/skel" -type f \( -name README -o -name README.md -o -name README.txt \) -maxdepth 2 -exec sha256sum {} + 2>/dev/null | cut -d ' ' -f1 | sort -u > "$share/upstream-readme.sha256" || true
 install -m 644 guest/README.md "$share/README.md"
 install -m 644 guest/zshrc "$share/zshrc"
+install -D -m 755 guest/borzux-users "$root/usr/local/bin/borzux-users"
 install -m 755 guest/session.sh "$share/session.sh"
 install -m 755 guest/primary-migrate.sh "$share/primary-migrate.sh"
 install -m 755 guest/prepare-account-boot.sh "$share/prepare-account-boot.sh"
@@ -41,7 +42,7 @@ cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 if [[ -e "$root/usr/sbin/policy-rc.d" || -L "$root/usr/sbin/policy-rc.d" ]]; then mv "$root/usr/sbin/policy-rc.d" "$work/policy.original"; fi
 printf '#!/bin/sh\nexit 101\n' > "$root/usr/sbin/policy-rc.d"; chmod 755 "$root/usr/sbin/policy-rc.d"
 # Use host APT network only in CI. HTTPS requires existing CA certificates.
-chroot "$root" /bin/sh -ec 'test -r /usr/share/keyrings/debian-archive-keyring.gpg; test -s /etc/ssl/certs/ca-certificates.crt; apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends zsh git curl ca-certificates; apt-get clean; rm -rf /var/lib/apt/lists/*'
+chroot "$root" /bin/sh -ec 'test -r /usr/share/keyrings/debian-archive-keyring.gpg; test -s /etc/ssl/certs/ca-certificates.crt; apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends zsh git curl ca-certificates adduser passwd util-linux alsa-utils; apt-get clean; rm -rf /var/lib/apt/lists/*'
 rm -f "$root/usr/sbin/policy-rc.d" "$root/etc/resolv.conf"
 if [[ -e "$work/policy.original" || -L "$work/policy.original" ]]; then mv "$work/policy.original" "$root/usr/sbin/policy-rc.d"; fi
 if [[ -e "$work/resolv.conf.original" || -L "$work/resolv.conf.original" ]]; then mv "$work/resolv.conf.original" "$root/etc/resolv.conf"; fi

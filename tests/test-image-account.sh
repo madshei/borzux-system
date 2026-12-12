@@ -52,6 +52,13 @@ chroot "$fixture" /bin/bash -ec '
   test ! -e /etc/sudoers.d/kw-user
   visudo -c
   sudo -l -U fixtureuser
+  /usr/sbin/adduser --disabled-password --comment "" secondfixture
+  test -d /home/secondfixture
+  test "$(id -u secondfixture)" -gt 1000
+  if id -nG secondfixture | tr " " "\n" | grep -Fxq sudo; then exit 1; fi
+  /usr/local/bin/borzux-users --list | grep -E "^secondfixture[[:space:]]"
+  command -v su
+  test -x /usr/bin/passwd
 '
 # sudo must reject both noninteractive and incorrect passwords; it must accept the right one.
 if chroot "$fixture" /usr/sbin/runuser -u fixtureuser -- sudo -k -n true; then echo 'Unexpected passwordless sudo'; exit 1; fi
