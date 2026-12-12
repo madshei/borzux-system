@@ -42,7 +42,10 @@ fi
 ''')
 replace('console() { setsid -c /usr/bin/kwbox tty login <>/dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }','''console() {
     if [ "$borzux_login" = 1 ]; then
-        TERM=xterm-256color setsid -c /bin/login "$borzux_primary" <>/dev/hvc0 >&0 2>&0 &
+        # Machine-readable account identity, emitted by PID 1 on every
+        # retry cycle. No password or hash is included.
+        printf '\\nBORZUX_LOGIN_REQUIRED %s\\n' "$borzux_primary"
+        TERM=xterm-256color LC_ALL=C.UTF-8 setsid -c /bin/login "$borzux_primary" <>/dev/hvc0 >&0 2>&0 &
     else
         setsid -c /usr/bin/kwbox tty login <>/dev/hvc0 >&0 2>&0 &
     fi
@@ -64,6 +67,6 @@ p.write_text(s)
 # util-linux login retains the supplied account on retry. PID1 respawns
 # login with the primary account after the attempt limit.
 p=root/'etc/login.defs'
-settings={'LOGIN_KEEP_USERNAME':'yes','LOGIN_RETRIES':'3','FAIL_DELAY':'3'}
+settings={'LOGIN_KEEP_USERNAME':'yes','LOGIN_RETRIES':'3','FAIL_DELAY':'3','LOGIN_TIMEOUT':'90'}
 rows=[line for line in p.read_text().splitlines() if not (line.split() and line.split()[0] in settings)]
 p.write_text('\n'.join(rows+[f'{key} {value}' for key,value in settings.items()])+'\n')

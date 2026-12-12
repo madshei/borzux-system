@@ -12,10 +12,11 @@ kwtty
 ''')
  pam=r/'etc/pam.d/login';pam.parent.mkdir(parents=True);pam.write_text('auth required pam_unix.so\n'); (r/'etc/login.defs').write_text('LOGIN_RETRIES 5\nLOGIN_KEEP_USERNAME no\nFAIL_DELAY 1\n')
  subprocess.run(['python3',str(root/'scripts/patch-init.py'),str(r)],check=True)
- assert (r/'etc/login.defs').read_text() == 'LOGIN_KEEP_USERNAME yes\nLOGIN_RETRIES 3\nFAIL_DELAY 3\n'
+ assert (r/'etc/login.defs').read_text() == 'LOGIN_KEEP_USERNAME yes\nLOGIN_RETRIES 3\nFAIL_DELAY 3\nLOGIN_TIMEOUT 90\n'
  t=init.read_text();subprocess.run(['bash','-n',str(init)],check=True)
  assert t.index('/usr/share/borzux/primary-migrate.sh') < t.index('\n/usr/lib/kw/rc\n')
  assert '/bin/login "$borzux_primary"' in t and 'login -f' not in t
+ assert t.index('BORZUX_LOGIN_REQUIRED %s') < t.index('/bin/login "$borzux_primary"')
  assert t.index('while [ ! -f /run/borzux-auth/ready ]') < t.index('exec /usr/bin/kwbox tty serve')
  assert pam.read_text().startswith('auth requisite pam_exec.so') and 'type=open_session' in pam.read_text()
  # Exercise exact Wayland patch with the upstream line (including indentation).

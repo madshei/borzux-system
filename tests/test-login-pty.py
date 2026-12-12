@@ -82,6 +82,7 @@ def attempt(root, password, good, retry=False):
                 out = (out + data)[-8192:]
                 lower = out.lower()
                 if not sent and b'password:' in lower:
+                    assert not (termios.tcgetattr(master)[3] & termios.ECHO), "PAM password prompt has terminal echo enabled"
                     os.write(master, password + b'\n')
                     sent = True
                     out = b''
@@ -92,6 +93,7 @@ def attempt(root, password, good, retry=False):
                         raise AssertionError('Login asked for a username after incorrect password')
                     if rejected and b'password:' in lower:
                         assert not marker.exists(), 'Wrong password opened a session before retry'
+                        assert not (termios.tcgetattr(master)[3] & termios.ECHO), "PAM retry prompt has terminal echo enabled"
                         os.write(master, b'BorzuxFixtureOnly-92!\n')
                         retry_sent = True
                         out = b''
