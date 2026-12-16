@@ -43,14 +43,21 @@ done
 printf '%s\n' "$id" > "$root/usr/lib/kw-distro"
 printf '%s-%s\n' "$id" "$(sha256sum "intake/$id-arm64.tar" | cut -c1-16)" > "$root/usr/lib/kw-image"
 printf 'borzux\n' > "$root/etc/hostname"
+# OCI exports may lack the container runtime's generated hosts file.
+if [ ! -f "$root/etc/hosts" ]; then printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n' > "$root/etc/hosts"; fi
+if ! awk '$1 ~ /^127\./ {for(i=2;i<=NF;i++) if($i=="borzux") found=1} END{exit !found}' "$root/etc/hosts"; then printf '\n127.0.1.1 borzux\n' >> "$root/etc/hosts"; fi
 # Qualification account only; not a production authentication policy.
 if ! chroot "$root" getent passwd 1000 >/dev/null; then
  chroot "$root" useradd -m -u 1000 -s /bin/bash borzux
 fi
 user=$(chroot "$root" getent passwd 1000 | cut -d: -f1)
 mkdir -p "$root/etc/sudoers.d"
-printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$root/etc/sudoers.d/borzux-ci"
+printf 'Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"\n%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$root/etc/sudoers.d/borzux-ci"
 chmod 440 "$root/etc/sudoers.d/borzux-ci"
+chroot "$root" /usr/sbin/visudo -c
+chroot "$root" getent hosts borzux
+# Validate the actual privileged command lookup without executing shutdown on the builder.
+chroot "$root" su -s /bin/sh "$user" -c 'sudo -n /bin/sh -ec "test \$(command -v poweroff) = /usr/local/sbin/poweroff; test -x /usr/local/sbin/poweroff"'
 umount "$root/proc"
 umount -R "$root/dev"
 mkfs.erofs -z lz4hc,12 -L kwroot "qualified/$id.erofs" "$root"
