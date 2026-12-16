@@ -8,3 +8,6 @@ Signed archive intake: Arch pins full official GPG fingerprint; Void pins the 20
 
 ## Alpine compatibility qualification
 Use the already independently built Alpine EROFS from kernel artifact 16975161798, pinned ZIP digest and matching SDK source. Run real offline guest and online signed apk tests. Separate from official OCI raw intake. Does not certify Android UI or persistent data; those remain H2 gates.
+
+## Revised H2 qualification order
+Owner requests Debian, Alpine, Kali, Ubuntu, then remaining Arch/Fedora/Void (product priority remains distinct). Shared APT family builder uses pinned official OCI intake archives and the pinned kernel PID1/shutdown adapters, native ARM64 EROFS, actual offline boot and online APT tests. Qualification only: temporary passwordless CI account, no production authentication or persistence certification, no APK integration yet. CI pending.
