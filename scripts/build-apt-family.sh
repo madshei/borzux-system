@@ -3,7 +3,11 @@ set -euo pipefail
 id=$1
 case "$id" in kali|ubuntu) ;; *) exit 2;; esac
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+cleanup(){
+ for p in proc dev; do if mountpoint -q "$root/$p"; then umount -R "$root/$p" || return 1; fi; done
+ rm -rf "$work"
+}
+trap cleanup EXIT
 root="$work/root"
 mkdir -p "$root" qualified
 # Inputs are pinned CI ZIPs; manifest checks archive identity before extraction.
@@ -18,6 +22,11 @@ assert p.stat().st_size==m["size"]
 PY
 tar --numeric-owner --same-owner -xpf "intake/$id-arm64.tar" -C "$root"
 # Build on an isolated native ARM64 runner. Preserve distro package sources.
+mkdir -p "$root/dev" "$root/proc"
+mount --rbind /dev "$root/dev"
+mount --make-rslave "$root/dev"
+mount -t proc proc "$root/proc"
+chroot "$root" /bin/sh -ec 'test -c /dev/null; test -c /dev/urandom; su -s /bin/sh _apt -c "echo probe >/dev/null"; command -v gpgv || command -v sqv'
 rm -f "$root/etc/resolv.conf"
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 mkdir -p "$root/usr/sbin"
@@ -42,6 +51,8 @@ user=$(chroot "$root" getent passwd 1000 | cut -d: -f1)
 mkdir -p "$root/etc/sudoers.d"
 printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$root/etc/sudoers.d/borzux-ci"
 chmod 440 "$root/etc/sudoers.d/borzux-ci"
+umount "$root/proc"
+umount -R "$root/dev"
 mkfs.erofs -z lz4hc,12 -L kwroot "qualified/$id.erofs" "$root"
 fsck.erofs "qualified/$id.erofs"
 cp intake/manifest.json qualified/source-manifest.json
