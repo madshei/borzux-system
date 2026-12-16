@@ -1,0 +1,52 @@
+name: Borzux Arch Qualification
+on:
+  push:
+    branches: [v0.1.8-alpha]
+    paths: ['scripts/build-arch.sh', '.github/workflows/arch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: archlinux
+            artifact: 16981681368
+            digest: 633c9782ae4c27872e6d0d0973edf6edb3165db3977b7c473b877eca81ff3f8f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: sudo apt-get update && sudo apt-get install -y erofs-utils
+      - name: Fetch pinned official rootfs and kernel
+        env:
+          GH_TOKEN: ${{ secrets.BORZUX_KERNEL_TOKEN || github.token }}
+        run: |
+          gh api repos/madshei/borzux-system/actions/artifacts/${{ matrix.artifact }}/zip > intake.zip
+          echo '${{ matrix.digest }}  intake.zip' | sha256sum -c
+          unzip -q intake.zip -d intake
+          gh api repos/madshei/borzux-kernel/actions/artifacts/16975161798/zip > kernel.zip
+          echo '946db3071806473d0386c443cb29f67e651f5a000a9437d2d68d12b712fa6501  kernel.zip' | sha256sum -c
+          unzip -q kernel.zip -d kernel
+          git init -q sdk
+          git -C sdk fetch --depth 1 https://github.com/madshei/borzux-kernel.git 5164cd981975274d0a8d585191bad15662a5eaa9
+          git -C sdk checkout --detach FETCH_HEAD
+          test "$(git -C sdk rev-parse HEAD)" = 5164cd981975274d0a8d585191bad15662a5eaa9
+      - name: Build native ARM64 EROFS
+        run: sudo bash scripts/build-arch.sh ${{ matrix.distro }}
+      - name: Actual offline and online guest qualification
+        run: |
+          id=${{ matrix.distro }}
+          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --timeout 180 "set -e; test \"\$(uname -m)\" = aarch64; test \"\$(cat /usr/lib/kw-distro)\" = $id; pacman --version; test ! -e /dev/fb0; test ! -e /dev/dri/card0"
+          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --net --timeout 600 'set -e; pacman -Syu --noconfirm --needed nano; nano --version; pacman -Qk nano; pacman -R --noconfirm nano'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Borzux-${{ matrix.distro }}-Qualification
+          path: qualified/
+          if-no-files-found: error
+          retention-days: 30
