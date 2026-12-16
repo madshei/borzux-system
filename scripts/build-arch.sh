@@ -62,6 +62,29 @@ guest /bin/bash -ec '
 '
 # Arch uses a full synchronized upgrade, never a partial upgrade.
 guest /bin/bash -ec 'pacman-key --init; pacman-key --populate archlinuxarm; pacman -Syu --noconfirm --needed archlinuxarm-keyring bash sudo shadow util-linux ca-certificates procps-ng iproute2 iputils; pacman -Qk pacman; pacman -Scc --noconfirm'
+# Record installed sizes and top directories before further minimization.
+guest /bin/bash -ec 'LC_ALL=C pacman -Qi' > qualified/packages-before-minimal.txt
+du -x -B1 -d 2 "$root/usr" | sort -nr | sed -n '1,80p' > qualified/directories-before-minimal.txt
+# Keep the distribution base and Borzux tools. Remove only optional,
+# redundant editors, hardware/console utilities and build-time tools.
+# Never force removal, strip libraries, or delete package-owned files.
+guest /bin/bash -ec '
+  for p in vim vim-runtime nano gpm dhcpcd netctl wireless_tools wpa_supplicant dialog usbutils pciutils man-db man-pages texinfo base-devel; do
+    if pacman -Q "$p" >/dev/null 2>&1; then
+      if pacman -R --print --print-format "%n" "$p" >/dev/null 2>&1; then
+        pacman -R --noconfirm "$p"
+      else
+        printf "Retained dependency: %s\n" "$p"
+      fi
+    fi
+  done
+  pacman -Dk
+  pacman -Qk pacman bash glibc sudo archlinuxarm-keyring
+  pacman -Scc --noconfirm
+'
+# Only disposable repository metadata and logs, not the installed package DB.
+rm -f "$root"/var/lib/pacman/sync/*.db "$root"/var/lib/pacman/sync/*.db.sig "$root"/var/lib/pacman/sync/*.files "$root"/var/lib/pacman/sync/*.files.sig
+rm -f "$root/var/log/pacman.log"
 rm -f "$root/etc/resolv.conf"
 touch "$root/etc/resolv.conf"
 # Reuse licensed PID1 and shutdown adapters from the pinned kernel source.
@@ -89,6 +112,8 @@ guest /usr/bin/visudo -c
 guest getent hosts borzux
 # Validate the actual privileged command lookup without executing shutdown on the builder.
 guest su -s /bin/sh "$user" -c 'sudo -n /bin/sh -ec "test \$(command -v poweroff) = /usr/local/sbin/poweroff; test -x /usr/local/sbin/poweroff"'
+guest /bin/bash -ec 'LC_ALL=C pacman -Qi' > qualified/packages-after-minimal.txt
+du -x -B1 -d 2 "$root/usr" | sort -nr | sed -n '1,80p' > qualified/directories-after-minimal.txt
 umount -R "$root"
 mkfs.erofs -z lz4hc,12 -L kwroot "qualified/$id.erofs" "$root"
 fsck.erofs "qualified/$id.erofs"
