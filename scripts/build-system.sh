@@ -4,12 +4,12 @@ cd "$(dirname "$0")/.."
 repo=$PWD
 [[ $(uname -m) == aarch64 ]] || { echo 'Use a native Linux ARM64 runner'; exit 1; }
 [[ $EUID == 0 ]] || { echo 'Run with sudo on a disposable build runner'; exit 1; }
-ref=$(cat upstream-ref.txt)
+ref=$(cat kernel-ref.txt)
 work=$(mktemp -d); root="$work/root"; mnt="$work/mnt"; release="$work/release"
 cleanup() { if mountpoint -q "$mnt"; then umount "$mnt"; fi; rm -rf "$work"; }
 trap cleanup EXIT
 mkdir -p "$root" "$mnt" "$release" "$repo/dist"
-python3 scripts/fetch-release.py "$ref" "$release"
+python3 scripts/fetch-kernel.py "$ref" "$release"
 mount -o loop,ro -t erofs "$release/debian.erofs" "$mnt"
 cp -a "$mnt/." "$root/"
 umount "$mnt"
@@ -100,6 +100,6 @@ for n in virgl.mjs virgl.wasm kwvk-naga.wasm; do [[ ! -f "$release/$n" ]] || cp 
 cp "$release/distros.json" dist/upstream-distros.json
 cp "$share/oh-my-zsh.commit" dist/
 chroot "$root" dpkg-query -W > dist/debian-packages.txt
-printf "%s\n" "https://github.com/pithings/unkernel/tree/$ref" > dist/upstream-source.txt
+printf "%s\n" "https://github.com/madshei/borzux-kernel/commit/$ref" > dist/upstream-source.txt
 for n in LICENSE.txt LICENSE; do if [[ -f "$root/opt/borzux/oh-my-zsh/$n" ]]; then cp "$root/opt/borzux/oh-my-zsh/$n" dist/oh-my-zsh-LICENSE.txt; break; fi; done
 python3 scripts/manifest.py dist "$ref"

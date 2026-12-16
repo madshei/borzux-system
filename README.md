@@ -1,3 +1,9 @@
+# Borzux System 0.1.7-alpha — independent kernel migration
+
+Build inputs: Borzux Kernel Actions run 49734415183, commit `7e8d9eec0ab1057c2c787c445eeb714cc101fe9d`. The build refuses an unsuccessful run or mismatched manifest/ABI. It never falls back to Unkernel releases. System 0.1.6 remains the existing OS baseline until integration passes. The original source attribution and licenses remain applicable.
+
+## Previous version documentation
+
 <p align="center"><img src="docs/borzux-icon.png" width="120" alt="Borzux OS"></p>
 
 # Borzux System
