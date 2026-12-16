@@ -49,7 +49,8 @@ guest /bin/sh -ec '
  xbps-query -l
 '
 guest xbps-query -l > qualified/packages.txt
-rm -f "$root"/var/cache/xbps/*.xbps "$root"/var/cache/xbps/*.sig
+guest xbps-remove -O
+du -sbx "$root" | tee qualified/rootfs-bytes.txt
 rm -f "$root/etc/resolv.conf"
 touch "$root/etc/resolv.conf"
 # Reuse licensed PID1 and shutdown adapters from the pinned kernel source.
@@ -63,21 +64,41 @@ done
 # files or weaken XBPS integrity checks. Keep the helper accessible.
 mv "$root/usr/local/sbin/kw-init" "$root/usr/local/sbin/kw-init-void-main"
 cat > "$root/usr/local/sbin/kw-init" <<'SH'
-#!/bin/sh
-set -eu
-[ "$" = 1 ] || exit 1
-if [ ! -L /usr/sbin ]; then
-  test -d /usr/sbin
-  if [ -f /usr/sbin/kw-overlay ]; then
-    test ! -e /usr/bin/kw-overlay
-    cp -p /usr/sbin/kw-overlay /usr/bin/kw-overlay
-    rm /usr/sbin/kw-overlay
+#!/run/kw-lower/bin/busybox sh
+# Use the known base tools before starting the distro, not Void's alternatives.
+# The shared layer can mask the distro's /usr/sbin symlink. Repair only that
+# known conflict in the writable overlay, preserving the original package DB.
+export PATH=/run/kw-lower/bin
+echo "borzux-void: checking merged /usr layout" >/dev/console
+ls -ld /usr/bin /usr/sbin /usr/bin/kw-overlay /usr/sbin/kw-overlay >/dev/console 2>&1 || :
+repair() {
+  if [ -L /usr/sbin ]; then
+    target=$(readlink /usr/sbin) || return 1
+    [ "$target" = /usr/bin ] && return 0
+    [ "$target" = bin ] || return 1
+    rm /usr/sbin || return 1
+  else
+    [ -d /usr/sbin ] || return 1
+    if [ -f /usr/sbin/kw-overlay ]; then
+      if [ -e /usr/bin/kw-overlay ]; then
+        cmp -s /usr/bin/kw-overlay /usr/sbin/kw-overlay || return 1
+      else
+        cp -p /usr/sbin/kw-overlay /usr/bin/kw-overlay || return 1
+      fi
+      rm /usr/sbin/kw-overlay || return 1
+    fi
+    rmdir /usr/sbin || return 1
   fi
-  rmdir /usr/sbin
-  ln -s /usr/bin /usr/sbin
+  ln -s /usr/bin /usr/sbin || return 1
+  [ "$(readlink /usr/sbin)" = /usr/bin ] || return 1
+}
+if ! repair >/dev/console 2>&1; then
+  echo "borzux-void: layout repair failed; preserving console for diagnosis" >/dev/console
+  # Continue to the normal init rather than killing PID1. Qualification
+  # explicitly checks the symlink and XBPS, so a failed repair cannot pass.
 fi
-test "$(readlink /usr/sbin)" = /usr/bin
 exec /usr/local/sbin/kw-init-void-main
+
 SH
 chmod 755 "$root/usr/local/sbin/kw-init"
 printf '%s\n' "$id" > "$root/usr/lib/kw-distro"
