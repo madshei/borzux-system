@@ -48,8 +48,42 @@ guest /bin/sh -ec '
  command -v getent
  xbps-query -l
 '
+# The signed rootfs is only a bootstrap. Install an explicit dependency
+# closure into a fresh root using its updated, trusted native XBPS.
+du -sbx "$root" | tee qualified/bootstrap-bytes.txt
+guest /bin/sh -ec '
+ mkdir -p /bx-minimal/etc/xbps.d /bx-minimal/var/db/xbps/keys /bx-minimal/var/cache/xbps /bx-minimal/dev /bx-minimal/proc /bx-minimal/sys
+ cp -a /usr/share/xbps.d/. /bx-minimal/etc/xbps.d/
+ if [ -d /etc/xbps.d ]; then cp -a /etc/xbps.d/. /bx-minimal/etc/xbps.d/; fi
+ cp -a /var/db/xbps/keys/. /bx-minimal/var/db/xbps/keys/
+ cp -L /etc/resolv.conf /bx-minimal/etc/resolv.conf
+ mount --rbind /dev /bx-minimal/dev
+ mount -t proc proc /bx-minimal/proc
+ mount -t sysfs -o ro,nosuid,nodev,noexec sysfs /bx-minimal/sys
+ XBPS_ARCH=aarch64 xbps-install -r /bx-minimal -Sy base-files glibc bash dash xbps ca-certificates coreutils sudo shadow util-linux procps-ng iproute2 iputils curl dhcpcd grep sed gawk findutils diffutils tar gzip xz less tzdata
+ umount -R /bx-minimal/dev
+ umount /bx-minimal/proc /bx-minimal/sys
+'
+umount -R "$root"
+mv "$root/bx-minimal" "$work/minimal"
+mv "$root" "$work/bootstrap"
+mv "$work/minimal" "$root"
+mount --bind "$root" "$root"
+mount --make-private "$root"
+mkdir -p "$root/dev" "$root/proc" "$root/sys" "$root/run"
+mount --rbind /dev "$root/dev"
+mount --make-rslave "$root/dev"
+mount -t proc proc "$root/proc"
+mount -t sysfs -o ro,nosuid,nodev,noexec sysfs "$root/sys"
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs "$root/run"
+guest /bin/sh -ec 'xbps-pkgdb -a; command -v setsid; command -v getent; command -v bash'
 guest xbps-query -l > qualified/packages.txt
-guest xbps-remove -O
+du -sb "$root/var/cache/xbps" | tee qualified/cache-before-bytes.txt
+# -O retains current-version archives; remove disposable downloads explicitly,
+# not the installed database or repository signing keys.
+find "$root/var/cache/xbps" -maxdepth 1 -type f -delete
+test -z "$(find "$root/var/cache/xbps" -type f -print -quit)"
+du -x -B1 -d 2 "$root" | sort -nr | sed -n '1,80p' > qualified/directories.txt
 du -sbx "$root" | tee qualified/rootfs-bytes.txt
 rm -f "$root/etc/resolv.conf"
 touch "$root/etc/resolv.conf"
@@ -102,7 +136,7 @@ exec /usr/local/sbin/kw-init-void-main
 SH
 chmod 755 "$root/usr/local/sbin/kw-init"
 printf '%s\n' "$id" > "$root/usr/lib/kw-distro"
-printf '%s-%s\n' "$id" "$(sha256sum "intake/$archive" | cut -c1-16)" > "$root/usr/lib/kw-image"
+printf '%s-minimal-%s\n' "$id" "$(sha256sum qualified/packages.txt | cut -c1-16)" > "$root/usr/lib/kw-image"
 printf 'borzux\n' > "$root/etc/hostname"
 # OCI exports may lack the container runtime's generated hosts file.
 if [ ! -f "$root/etc/hosts" ]; then printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n' > "$root/etc/hosts"; fi

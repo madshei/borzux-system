@@ -1,4 +1,4 @@
-name: Borzux Void Qualification
+name: Borzux Void Minimal Qualification
 on:
   push:
     branches: [v0.1.8-alpha]
@@ -46,7 +46,7 @@ jobs:
           node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --net --timeout 600 'set -e; xbps-install -Sy nano; nano --version; xbps-query -p pkgver nano; xbps-pkgdb -a; xbps-remove -y nano; ! xbps-query -p pkgver nano'
       - uses: actions/upload-artifact@v4
         with:
-          name: Borzux-${{ matrix.distro }}-Qualification
+          name: Borzux-${{ matrix.distro }}-Minimal-Qualification
           path: qualified/
           if-no-files-found: error
           retention-days: 30
