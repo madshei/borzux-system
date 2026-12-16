@@ -38,7 +38,7 @@ jobs:
           git -C sdk checkout --detach FETCH_HEAD
           test "$(git -C sdk rev-parse HEAD)" = 5164cd981975274d0a8d585191bad15662a5eaa9
       - name: Build native ARM64 EROFS
-        run: sudo bash scripts/build-arch.sh ${{ matrix.distro }}
+        run: sudo unshare --mount --propagation private -- bash scripts/build-arch.sh ${{ matrix.distro }}
       - name: Actual offline and online guest qualification
         run: |
           id=${{ matrix.distro }}
