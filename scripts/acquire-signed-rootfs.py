@@ -36,7 +36,18 @@ with tempfile.TemporaryDirectory() as work:
         sums = work / "sha256sum.txt"
         download(entry["checksums"], sums)
         run("minisign","-V","-P",entry["minisign"],"-x",str(sig),"-m",str(sums))
-        matches = [line.split()[0] for line in sums.read_text().splitlines() if len(line.split())==2 and line.split()[1].lstrip("*").removeprefix("./")==name]
+        # Accept GNU and BSD checksum formats, requiring exact basename.
+        import re
+        matches = []
+        for line in sums.read_text().splitlines():
+            m = re.fullmatch(r"([0-9a-fA-F]{64})\s+\*?(.+)", line.strip())
+            if m and pathlib.PurePosixPath(m[2]).name == name:
+                matches.append(m[1])
+            m = re.fullmatch(r"SHA256 \((.+)\) = ([0-9a-fA-F]{64})", line.strip())
+            if m and pathlib.PurePosixPath(m[1]).name == name:
+                matches.append(m[2])
+        if not matches:
+            print("Signed checksum entries:", sums.read_text(), flush=True)
         if len(matches)!=1 or digest(archive)!=matches[0].lower():
             raise SystemExit("Signed archive checksum mismatch: matches="+str(matches)+" computed="+digest(archive))
         signer = entry["minisign"]
