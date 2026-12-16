@@ -36,9 +36,9 @@ with tempfile.TemporaryDirectory() as work:
         sums = work / "sha256sum.txt"
         download(entry["checksums"], sums)
         run("minisign","-V","-P",entry["minisign"],"-x",str(sig),"-m",str(sums))
-        matches = [line.split()[0] for line in sums.read_text().splitlines() if len(line.split())==2 and line.split()[1].lstrip("*")==name]
+        matches = [line.split()[0] for line in sums.read_text().splitlines() if len(line.split())==2 and line.split()[1].lstrip("*").removeprefix("./")==name]
         if len(matches)!=1 or digest(archive)!=matches[0].lower():
-            raise SystemExit("Signed archive checksum mismatch")
+            raise SystemExit("Signed archive checksum mismatch: matches="+str(matches)+" computed="+digest(archive))
         signer = entry["minisign"]
     else:
         raise SystemExit("Unsupported archive source")
