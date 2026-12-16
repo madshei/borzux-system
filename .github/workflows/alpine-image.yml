@@ -2,13 +2,13 @@ name: Borzux Alpine Boot Qualification
 on:
   push:
     branches: [v0.1.8-alpha]
-    paths: ['scripts/qualify-alpine.sh', '.github/workflows/alpine-image.yml']
+    paths: ['scripts/qualify-alpine.sh', 'scripts/brand-alpine.sh', 'guest/alpine-README.md', 'guest/ABOUT.md', '.github/workflows/alpine-image.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   qualify:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,9 @@ jobs:
           git -C sdk fetch --depth 1 https://github.com/madshei/borzux-kernel.git 5164cd981975274d0a8d585191bad15662a5eaa9
           git -C sdk checkout --detach FETCH_HEAD
           test "$(git -C sdk rev-parse HEAD)" = 5164cd981975274d0a8d585191bad15662a5eaa9
+      - run: sudo apt-get update && sudo apt-get install -y erofs-utils
+      - name: Build branded Alpine image
+        run: sudo bash scripts/brand-alpine.sh
       - name: Qualify Alpine image on actual guest kernel
         run: bash scripts/qualify-alpine.sh
       - uses: actions/upload-artifact@v4

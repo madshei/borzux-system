@@ -16,9 +16,9 @@ free -h
 df -h
 ```
 
-Created by Madshei. Built on Debian GNU/Linux, powered by Unkernel.
+Created by Madshei. Built on Debian GNU/Linux.
 https://github.com/madshei/borzux-os
 https://github.com/madshei/borzux-system
-https://github.com/pithings/unkernel
+About: `/usr/share/borzux/ABOUT.md`
 
 In loving memory of my brother.

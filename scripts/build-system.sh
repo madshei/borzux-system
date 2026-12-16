@@ -22,6 +22,7 @@ share="$root/usr/share/borzux"
 # Record only pristine image README fingerprints, not arbitrary existing user files.
 find "$root/root" "$root/home" "$root/etc/skel" -type f \( -name README -o -name README.md -o -name README.txt \) -maxdepth 2 -exec sha256sum {} + 2>/dev/null | cut -d ' ' -f1 | sort -u > "$share/upstream-readme.sha256" || true
 install -m 644 guest/README.md "$share/README.md"
+install -m 644 guest/ABOUT.md "$share/ABOUT.md"
 install -m 644 guest/zshrc "$share/zshrc"
 install -D -m 755 guest/borzux-users "$root/usr/local/bin/borzux-users"
 install -m 755 guest/session.sh "$share/session.sh"
@@ -62,7 +63,7 @@ for line in p.read_text().splitlines():
 p.write_text('\n'.join(rows)+'\n')
 PY
 printf 'borzux\n' > "$root/etc/hostname"
-printf 'Borzux OS — Beyond the Kernel\nDebian 13 · Powered by Unkernel\n' > "$root/etc/motd"
+printf 'Borzux OS — Beyond the Kernel\nDebian 13 · Borzux HyperEngine\n' > "$root/etc/motd"
 printf '%s\n' '[ ! -r /usr/share/borzux/session.sh ] || sh /usr/share/borzux/session.sh' > "$root/etc/profile.d/borzux.sh"
 printf '\n%s\n' '[[ ! -r /usr/share/borzux/session.sh ]] || sh /usr/share/borzux/session.sh' >> "$root/etc/zsh/zshrc"
 # login(1) may rebuild the environment; PAM and Zsh both receive a UTF-8 default.
