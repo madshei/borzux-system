@@ -1,0 +1,36 @@
+name: Borzux Alpine Boot Qualification
+on:
+  push:
+    branches: [v0.1.8-alpha]
+    paths: ['scripts/qualify-alpine.sh', '.github/workflows/alpine-image.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Fetch pinned kernel bundle
+        env:
+          GH_TOKEN: ${{ secrets.BORZUX_KERNEL_TOKEN || github.token }}
+        run: |
+          gh api repos/madshei/borzux-kernel/actions/artifacts/16975161798/zip > kernel.zip
+          echo '946db3071806473d0386c443cb29f67e651f5a000a9437d2d68d12b712fa6501  kernel.zip' | sha256sum -c
+          unzip -q kernel.zip -d kernel
+          git init -q sdk
+          git -C sdk fetch --depth 1 https://github.com/madshei/borzux-kernel.git 5164cd981975274d0a8d585191bad15662a5eaa9
+          git -C sdk checkout --detach FETCH_HEAD
+          test "$(git -C sdk rev-parse HEAD)" = 5164cd981975274d0a8d585191bad15662a5eaa9
+      - name: Qualify Alpine image on actual guest kernel
+        run: bash scripts/qualify-alpine.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Borzux-Alpine-Qualified
+          path: qualified/
+          if-no-files-found: error
+          retention-days: 30
