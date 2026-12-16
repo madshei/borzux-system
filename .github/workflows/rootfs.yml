@@ -1,0 +1,26 @@
+name: Borzux Official RootFS Intake
+on:
+  push:
+    branches: [v0.1.8-alpha]
+    paths: ['distros/**', 'scripts/acquire-rootfs.py', '.github/workflows/rootfs.yml', 'tests/test-distro-catalog.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [debian, alpine, fedora, kali, ubuntu]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test-distro-catalog.py
+      - run: python3 scripts/acquire-rootfs.py ${{ matrix.distro }} intake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RootFS-${{ matrix.distro }}-arm64
+          path: intake/
+          retention-days: 30
+          if-no-files-found: error

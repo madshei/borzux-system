@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "architecture": "aarch64",
+  "distros": [
+    {
+      "id": "debian",
+      "name": "Debian",
+      "type": "oci",
+      "source": "docker.io/library/debian:trixie-slim",
+      "official": "https://github.com/debuerreotype/docker-debian-artifacts",
+      "manager": "apt",
+      "libc": "glibc"
+    },
+    {
+      "id": "alpine",
+      "name": "Alpine Linux",
+      "type": "oci",
+      "source": "docker.io/library/alpine:latest",
+      "official": "https://alpinelinux.org/downloads/",
+      "manager": "apk",
+      "libc": "musl"
+    },
+    {
+      "id": "archlinux",
+      "name": "Arch Linux ARM",
+      "type": "tar",
+      "source": "https://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
+      "official": "https://archlinuxarm.org/platforms/armv8/generic",
+      "manager": "pacman",
+      "libc": "glibc"
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora",
+      "type": "oci",
+      "source": "registry.fedoraproject.org/fedora-minimal:latest",
+      "official": "https://fedoraproject.org/",
+      "manager": "dnf",
+      "libc": "glibc"
+    },
+    {
+      "id": "kali",
+      "name": "Kali Linux",
+      "type": "oci",
+      "source": "docker.io/kalilinux/kali-rolling:latest",
+      "official": "https://www.kali.org/docs/containers/official-kalilinux-docker-images/",
+      "manager": "apt",
+      "libc": "glibc"
+    },
+    {
+      "id": "void",
+      "name": "Void Linux",
+      "type": "manual",
+      "source": "https://voidlinux.org/download/",
+      "official": "https://voidlinux.org/download/",
+      "manager": "xbps",
+      "libc": "glibc"
+    },
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu",
+      "type": "oci",
+      "source": "docker.io/library/ubuntu:24.04",
+      "official": "https://cdimage.ubuntu.com/ubuntu-base/releases/",
+      "manager": "apt",
+      "libc": "glibc"
+    }
+  ]
+}
