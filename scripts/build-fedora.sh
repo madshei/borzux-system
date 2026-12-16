@@ -34,15 +34,16 @@ mount -t tmpfs -o mode=755,nosuid,nodev tmpfs "$root/run"
 rm -f "$root/etc/resolv.conf"
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 guest /bin/sh -ec 'test -c /dev/null; command -v rpm; command -v dnf || command -v microdnf'
-guest /bin/sh -ec '
+guest /bin/sh -exc '
  if command -v dnf >/dev/null; then pm=dnf; else pm=microdnf; fi
  "$pm" -y --setopt=install_weak_deps=False install dnf bash sudo shadow-utils util-linux ca-certificates coreutils procps-ng iproute iputils curl
- dnf -y --setopt=install_weak_deps=False upgrade
+ dnf -y --setopt=install_weak_deps=False upgrade --refresh
  dnf clean all
  rpm -q dnf bash sudo shadow-utils util-linux ca-certificates
  command -v setsid
  rpm -qa | sort
-' > qualified/packages.txt
+' 2>&1 | tee qualified/build-transactions.log
+guest rpm -qa > qualified/packages.txt
 rm -f "$root/etc/resolv.conf"
 touch "$root/etc/resolv.conf"
 # Reuse licensed PID1 and shutdown adapters from the pinned kernel source.
