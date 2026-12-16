@@ -42,8 +42,8 @@ jobs:
       - name: Actual offline and online guest qualification
         run: |
           id=${{ matrix.distro }}
-          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --timeout 180 "set -e; test \"\$(uname -m)\" = aarch64; test \"\$(cat /usr/lib/kw-distro)\" = $id; pacman --version; test ! -e /dev/fb0; test ! -e /dev/dri/card0"
-          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --net --timeout 600 'set -e; pacman -Syu --noconfirm --needed nano; nano --version; pacman -Qk nano; pacman -R --noconfirm nano'
+          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --timeout 180 "set -e; test \"\$(uname -m)\" = aarch64; test \"\$(cat /usr/lib/kw-distro)\" = $id; pacman --version; pacman -Dk; test ! -e /dev/fb0; test ! -e /dev/dri/card0"
+          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --net --timeout 600 'set -e; pacman -Syu --noconfirm --needed nano; nano --version; pacman -Qk nano; pacman -R --noconfirm nano; pacman -Dk'
       - uses: actions/upload-artifact@v4
         with:
           name: Borzux-${{ matrix.distro }}-Qualification

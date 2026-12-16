@@ -44,6 +44,18 @@ test "$(df -Pk "$root/var/cache/pacman/pkg" | tail -1 | awk '{print $4}')" -ge 4
 chroot "$root" /bin/sh -ec 'test -c /dev/null; test -c /dev/urandom; command -v pacman; command -v gpg'
 rm -f "$root/etc/resolv.conf"
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
+# The virtual machine boots the host-provided Borzux kernel, not an Arch hardware kernel.
+# Remove only explicitly selected hardware packages through libalpm, preserving dependency checks.
+# Do not use -Rdd, manual deletion of package-owned files, or disable signatures.
+du -sbx "$root" | tee qualified/rootfs-before.txt
+chroot "$root" /bin/bash -ec '
+  mapfile -t hardware < <(pacman -Qq | grep -E "^(linux-aarch64(-headers)?|linux-firmware(-[a-z0-9-]+)?|mkinitcpio(-busybox)?)$" || true)
+  if (( ${#hardware[@]} )); then
+    printf "Removing hardware-only packages: %s\n" "${hardware[*]}"
+    pacman -R --noconfirm "${hardware[@]}"
+  fi
+  pacman -Dk
+'
 # Arch uses a full synchronized upgrade, never a partial upgrade.
 chroot "$root" /bin/bash -ec 'pacman-key --init; pacman-key --populate archlinuxarm; pacman -Syu --noconfirm --needed archlinuxarm-keyring bash sudo shadow util-linux ca-certificates procps-ng iproute2 iputils; pacman -Qk pacman; pacman -Scc --noconfirm'
 rm -f "$root/etc/resolv.conf"
@@ -77,5 +89,9 @@ chroot "$root" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all
 umount -R "$root"
 mkfs.erofs -z lz4hc,12 -L kwroot "qualified/$id.erofs" "$root"
 fsck.erofs "qualified/$id.erofs"
+stat -c "%s" "qualified/$id.erofs" | tee qualified/image-bytes.txt
+du -sbx "$root" | tee qualified/rootfs-after.txt
+chroot "$root" pacman -Q > qualified/packages.txt
+if grep -Eq '^linux-aarch64 |^linux-firmware([ -])' qualified/packages.txt; then echo "Unexpected hardware package retained"; exit 1; fi
 cp intake/manifest.json qualified/source-manifest.json
 sha256sum "qualified/$id.erofs" > qualified/SHA256SUMS
