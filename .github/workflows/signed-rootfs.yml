@@ -1,0 +1,27 @@
+name: Borzux Signed Archive Intake
+on:
+  push:
+    branches: [v0.1.8-alpha]
+    paths: ['scripts/acquire-signed-rootfs.py', '.github/workflows/signed-rootfs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [archlinux, void]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gnupg minisign curl
+      - run: python3 tests/test-distro-catalog.py
+      - run: python3 scripts/acquire-signed-rootfs.py ${{ matrix.distro }} intake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RootFS-${{ matrix.distro }}-arm64
+          path: intake/
+          retention-days: 30
+          if-no-files-found: error

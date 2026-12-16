@@ -27,7 +27,9 @@
       "source": "https://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
       "official": "https://archlinuxarm.org/platforms/armv8/generic",
       "manager": "pacman",
-      "libc": "glibc"
+      "libc": "glibc",
+      "signature": "https://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz.sig",
+      "fingerprint": "68B3537F39A313B3E574D06777193F152BDBE6A6"
     },
     {
       "id": "fedora",
@@ -50,11 +52,14 @@
     {
       "id": "void",
       "name": "Void Linux",
-      "type": "manual",
-      "source": "https://voidlinux.org/download/",
+      "type": "tar",
+      "source": "https://repo-default.voidlinux.org/live/20250202/void-aarch64-ROOTFS-20250202.tar.xz",
       "official": "https://voidlinux.org/download/",
       "manager": "xbps",
-      "libc": "glibc"
+      "libc": "glibc",
+      "checksums": "https://repo-default.voidlinux.org/live/20250202/sha256sum.txt",
+      "signature": "https://repo-default.voidlinux.org/live/20250202/sha256sum.sig",
+      "minisign": "RWT5+SoQD+dWTeOdNuc4Q/jq2+3+jpql7+JJp4WukkxTdpsZlk2EGuPj"
     },
     {
       "id": "ubuntu",
