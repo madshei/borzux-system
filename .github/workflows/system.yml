@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
@@ -24,8 +24,9 @@ jobs:
           python3 tests/test-locale.py
       - name: Build ARM64 system image
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: sudo --preserve-env=GH_TOKEN bash scripts/build-system.sh
+          GH_TOKEN: ${{ secrets.BORZUX_KERNEL_TOKEN || github.token }}
+          BORZUX_KERNEL_WAIT_SECONDS: '5400'
+        run: sudo --preserve-env=GH_TOKEN,BORZUX_KERNEL_WAIT_SECONDS bash scripts/build-system.sh
       - name: Upload system bundle
         uses: actions/upload-artifact@v4
         with:

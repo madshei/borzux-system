@@ -1,3 +1,6 @@
+### Kernel CI dependency
+System v0.1.7-alpha pins Borzux Kernel commit `5164cd981975274d0a8d585191bad15662a5eaa9`. The build resolves a successful run of the dedicated kernel workflow for exactly that commit, verifies source, ABI, asset lengths and SHA-256, and may wait up to 90 minutes in CI. A failed kernel build is not accepted. The optional BORZUX_KERNEL_TOKEN must have read access to kernel Actions artifacts if the default token cannot download them.
+
 # Borzux System 0.1.7-alpha — independent kernel migration
 
 Build inputs: Borzux Kernel Actions run 49734415183, commit `7e8d9eec0ab1057c2c787c445eeb714cc101fe9d`. The build refuses an unsuccessful run or mismatched manifest/ABI. It never falls back to Unkernel releases. System 0.1.6 remains the existing OS baseline until integration passes. The original source attribution and licenses remain applicable.
