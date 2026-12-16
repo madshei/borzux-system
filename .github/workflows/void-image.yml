@@ -42,7 +42,7 @@ jobs:
       - name: Actual offline and online guest qualification
         run: |
           id=${{ matrix.distro }}
-          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --timeout 180 "set -e; test \"\$(uname -m)\" = aarch64; test \"\$(cat /usr/lib/kw-distro)\" = $id; xbps-install --version; xbps-query -l >/dev/null; test ! -e /dev/fb0; test ! -e /dev/dri/card0"
+          node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --timeout 180 "set -e; test \"\$(uname -m)\" = aarch64; test \"\$(cat /usr/lib/kw-distro)\" = $id; xbps-install --version; xbps-query -l >/dev/null; test \"\$(readlink /usr/sbin)\" = /usr/bin; xbps-pkgdb -a; test ! -e /dev/fb0; test ! -e /dev/dri/card0"
           node sdk/guest/tools/vm-run.ts kernel/unkernel.wasm "qualified/$id.erofs" --net --timeout 600 'set -e; xbps-install -Sy nano; nano --version; xbps-query -p pkgver nano; xbps-pkgdb -a; xbps-remove -y nano; ! xbps-query -p pkgver nano'
       - uses: actions/upload-artifact@v4
         with:

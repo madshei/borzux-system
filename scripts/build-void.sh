@@ -57,6 +57,29 @@ mkdir -p "$root/usr/local/sbin" "$root/usr/lib" "$root/data" "$root/run" "$root/
 for name in kw-init poweroff reboot halt; do
  install -m 755 "sdk/guest/distro/debian/rootfs/usr/local/sbin/$name" "$root/usr/local/sbin/$name"
 done
+# Void's base-files owns /usr/sbin -> /usr/bin. The common kernel layer
+# contains a real /usr/sbin directory with kw-overlay, masking that link.
+# Restore Void's native layout before starting PID 1; never delete unexpected
+# files or weaken XBPS integrity checks. Keep the helper accessible.
+mv "$root/usr/local/sbin/kw-init" "$root/usr/local/sbin/kw-init-void-main"
+cat > "$root/usr/local/sbin/kw-init" <<'SH'
+#!/bin/sh
+set -eu
+[ "$" = 1 ] || exit 1
+if [ ! -L /usr/sbin ]; then
+  test -d /usr/sbin
+  if [ -f /usr/sbin/kw-overlay ]; then
+    test ! -e /usr/bin/kw-overlay
+    cp -p /usr/sbin/kw-overlay /usr/bin/kw-overlay
+    rm /usr/sbin/kw-overlay
+  fi
+  rmdir /usr/sbin
+  ln -s /usr/bin /usr/sbin
+fi
+test "$(readlink /usr/sbin)" = /usr/bin
+exec /usr/local/sbin/kw-init-void-main
+SH
+chmod 755 "$root/usr/local/sbin/kw-init"
 printf '%s\n' "$id" > "$root/usr/lib/kw-distro"
 printf '%s-%s\n' "$id" "$(sha256sum "intake/$archive" | cut -c1-16)" > "$root/usr/lib/kw-image"
 printf 'borzux\n' > "$root/etc/hostname"

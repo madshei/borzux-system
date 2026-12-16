@@ -39,7 +39,7 @@ guest /bin/sh -exc '
  "$pm" -y --setopt=install_weak_deps=False install dnf bash sudo shadow-utils util-linux ca-certificates coreutils procps-ng iproute iputils curl
  dnf -y --setopt=install_weak_deps=False upgrade --refresh
  dnf clean all
- rpm -q dnf bash sudo shadow-utils util-linux ca-certificates
+ rpm -q dnf5 bash sudo shadow-utils util-linux ca-certificates
  command -v setsid
  rpm -qa | sort
 ' 2>&1 | tee qualified/build-transactions.log
