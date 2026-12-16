@@ -3,8 +3,12 @@ set -euo pipefail
 id=$1
 test "$id" = archlinux
 work=$(mktemp -d)
+root="$work/root"
 cleanup(){
- for p in proc dev; do if mountpoint -q "$root/$p"; then umount -R "$root/$p" || return 1; fi; done
+ if mountpoint -q "$root"; then
+  chroot "$root" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
+  umount -R "$root" || return 1
+ fi
  rm -rf "$work"
 }
 trap cleanup EXIT
@@ -23,12 +27,20 @@ with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==m["s
 assert p.stat().st_size==m["size"]
 PY
 archive=$(python3 -c 'import json; print(json.load(open("intake/manifest.json"))["file"])')
-tar --numeric-owner --same-owner -xpf "intake/$archive" -C "$root"
+tar --xattrs --xattrs-include="*" --numeric-owner --same-owner -xpf "intake/$archive" -C "$root"
 # Build on an isolated native ARM64 runner. Preserve distro package sources.
-mkdir -p "$root/dev" "$root/proc"
+mount --bind "$root" "$root"
+mount --make-private "$root"
+mkdir -p "$root/dev" "$root/proc" "$root/sys" "$root/run" "$root/var/cache/pacman/pkg"
 mount --rbind /dev "$root/dev"
 mount --make-rslave "$root/dev"
 mount -t proc proc "$root/proc"
+mount -t sysfs -o ro,nosuid,nodev,noexec sysfs "$root/sys"
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs "$root/run"
+# libalpm needs an actual root mount in the chroot mount table.
+chroot "$root" findmnt -T /var/cache/pacman/pkg
+chroot "$root" df -h /var/cache/pacman/pkg
+test "$(df -Pk "$root/var/cache/pacman/pkg" | tail -1 | awk '{print $4}')" -ge 4194304
 chroot "$root" /bin/sh -ec 'test -c /dev/null; test -c /dev/urandom; command -v pacman; command -v gpg'
 rm -f "$root/etc/resolv.conf"
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
@@ -61,8 +73,8 @@ chroot "$root" /usr/bin/visudo -c
 chroot "$root" getent hosts borzux
 # Validate the actual privileged command lookup without executing shutdown on the builder.
 chroot "$root" su -s /bin/sh "$user" -c 'sudo -n /bin/sh -ec "test \$(command -v poweroff) = /usr/local/sbin/poweroff; test -x /usr/local/sbin/poweroff"'
-umount "$root/proc"
-umount -R "$root/dev"
+chroot "$root" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all
+umount -R "$root"
 mkfs.erofs -z lz4hc,12 -L kwroot "qualified/$id.erofs" "$root"
 fsck.erofs "qualified/$id.erofs"
 cp intake/manifest.json qualified/source-manifest.json
